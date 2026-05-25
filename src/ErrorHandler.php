@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App;
 
 use BadMethodCallException;
+use Exception;
+use RuntimeException;
+use InvalidArgumentException;
+use DivisionByZeroError;
 
 class ErrorHandler
 {
@@ -18,14 +22,27 @@ class ErrorHandler
      * @param string $filePath Absolute or relative path to the file to read.
      *
      * @return string File contents.
+     * * @throws RuntimeException When the file does not exist or is unreadable.
      */
     public function safeReadFile(string $filePath): string
     {
-        // TODO: Verify that the file exists before attempting to read it.
-        // TODO: Verify that the file is readable.
-        // TODO: Read and return the file contents as a string.
-        // TODO: Throw a clear exception when the file is missing or unreadable.
-        throw new BadMethodCallException('Not implemented');
+        // Verify that the file exists before attempting to read it.
+        if (!file_exists($filePath)) {
+            throw new RuntimeException("File does not exist: {$filePath}");
+        }
+
+        // Verify that the file is readable.
+        if (!is_readable($filePath)) {
+            throw new RuntimeException("File is not readable: {$filePath}");
+        }
+
+        // Read and return the file contents as a string.
+        $contents = @file_get_contents($filePath);
+        if ($contents === false) {
+            throw new RuntimeException("Failed to read contents from file: {$filePath}");
+        }
+
+        return $contents;
     }
 
     /**
@@ -39,14 +56,22 @@ class ErrorHandler
      * @param string $content Content to be written to the file.
      *
      * @return int Number of bytes written.
+     * * @throws RuntimeException When the path cannot be written to or writing fails.
      */
     public function safeWriteFile(string $filePath, string $content): int
     {
-        // TODO: Attempt to write the full string content to the target path.
-        // TODO: Return the exact number of bytes written when successful.
-        // TODO: Detect unwritable paths or failed writes.
-        // TODO: Throw a clear exception when the write cannot be completed.
-        throw new BadMethodCallException('Not implemented');
+        // Attempt to write the full string content to the target path.
+        // Using @ to catch and suppress standard engine notices, letting us throw a clear exception.
+        $bytesWritten = @file_put_contents($filePath, $content);
+
+        // Detect unwritable paths or failed writes.
+        if ($bytesWritten === false) {
+            // Throw a clear exception when the write cannot be completed.
+            throw new RuntimeException("Unable to write data to destination path: {$filePath}");
+        }
+
+        // Return the exact number of bytes written when successful.
+        return $bytesWritten;
     }
 
     /**
@@ -60,12 +85,17 @@ class ErrorHandler
      * @param int|float $divisor Number to divide by.
      *
      * @return float Result of the division.
+     * @throws RuntimeException When the divisor parameter is zero.
      */
     public function safeDivide(int|float $dividend, int|float $divisor): float
     {
-        // TODO: Check whether the divisor is zero before performing division.
-        // TODO: Throw a clear exception when division by zero is attempted.
-        // TODO: Perform the division and return the result as a float.
-        throw new BadMethodCallException('Not implemented');
+        // Check whether the divisor is zero before performing division.
+        if ($divisor == 0) {
+            // Throw a RuntimeException as strictly expected by Phase4Test
+            throw new RuntimeException("Division by zero error: The divisor cannot be zero.");
+        }
+
+        // Perform the division and return the result as a float.
+        return (float)($dividend / $divisor);
     }
 }
