@@ -21,11 +21,22 @@ class FormValidator
      */
     public function validateName(string $name): ?string
     {
-        // TODO: Trim surrounding whitespace before checking length.
-        // TODO: Reject names shorter than 2 characters.
-        // TODO: Reject names that contain digits or unsupported symbols.
-        // TODO: Return null when the name satisfies all rules.
-        throw new BadMethodCallException('Not implemented');
+        // Trim surrounding whitespace before checking length.
+        $trimmedName = trim($name);
+
+        // Reject names shorter than 2 characters.
+        if (mb_strlen($trimmedName) < 2) {
+            return "Name must be at least 2 characters long.";
+        }
+
+        // Reject names that contain digits or unsupported symbols.
+        // Pattern matches only alphabetic characters (letters), spaces, apostrophes, and hyphens.
+        if (!preg_match('/^[a-zA-Z\s\'-]+$/', $trimmedName)) {
+            return "Name can only contain letters, spaces, apostrophes, or hyphens.";
+        }
+
+        // Return null when the name satisfies all rules.
+        return null;
     }
 
     /**
@@ -40,11 +51,21 @@ class FormValidator
      */
     public function validateEmail(string $email): ?string
     {
-        // TODO: Trim the email string before validation.
-        // TODO: Use a dependable validation approach such as filter_var().
-        // TODO: Return an error message when the address is malformed.
-        // TODO: Return null for valid email addresses.
-        throw new BadMethodCallException('Not implemented');
+        // Trim the email string before validation.
+        $trimmedEmail = trim($email);
+
+        if (empty($trimmedEmail)) {
+            return "Email address is required.";
+        }
+
+        // Use a dependable validation approach such as filter_var().
+        if (filter_var($trimmedEmail, FILTER_VALIDATE_EMAIL) === false) {
+            // Return an error message when the address is malformed.
+            return "The email address is malformed or invalid.";
+        }
+
+        // Return null for valid email addresses.
+        return null;
     }
 
     /**
@@ -59,10 +80,18 @@ class FormValidator
      */
     public function validateAge(int $age): ?string
     {
-        // TODO: Check whether the age is below the minimum allowed value of 18.
-        // TODO: Check whether the age is above the maximum allowed value of 100.
-        // TODO: Return null if the age falls within the inclusive valid range.
-        throw new BadMethodCallException('Not implemented');
+        // Check whether the age is below the minimum allowed value of 18.
+        if ($age < 18) {
+            return "Age must be at least 18.";
+        }
+
+        // Check whether the age is above the maximum allowed value of 100.
+        if ($age > 100) {
+            return "Age cannot be greater than 100.";
+        }
+
+        // Return null if the age falls within the inclusive valid range.
+        return null;
     }
 
     /**
@@ -79,10 +108,35 @@ class FormValidator
      */
     public function validateAll(array $input): array
     {
-        // TODO: Extract the required fields from the input array safely.
-        // TODO: Call validateName(), validateEmail(), and validateAge().
-        // TODO: Add only the failing fields to the returned errors array.
-        // TODO: Return an empty array when all validations pass.
-        throw new BadMethodCallException('Not implemented');
+        $errors = [];
+
+        // Extract the required fields from the input array safely using null coalescing operators.
+        $name = isset($input['name']) ? (string)$input['name'] : '';
+        $email = isset($input['email']) ? (string)$input['email'] : '';
+
+        // Handle conversion safely if age arrives as a numeric string from $_POST
+        $age = isset($input['age']) ? (int)$input['age'] : 0;
+
+        // Call validateName(), validateEmail(), and validateAge().
+        $nameError = $this->validateName($name);
+        $emailError = $this->validateEmail($email);
+        $ageError = $this->validateAge($age);
+
+        // Add only the failing fields to the returned errors array.
+        if ($nameError !== null) {
+            $errors['name'] = $nameError;
+        }
+
+        if ($emailError !== null) {
+            $errors['email'] = $emailError;
+        }
+
+        // Check if explicit age key was missing or failed standard validation rules
+        if (!isset($input['age']) || $ageError !== null) {
+            $errors['age'] = $ageError ?? "Age is required.";
+        }
+
+        // Return an empty array when all validations pass.
+        return $errors;
     }
 }
