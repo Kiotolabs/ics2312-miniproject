@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App;
 
 use BadMethodCallException;
+use RuntimeException;
 
 class ErrorHandler
 {
@@ -25,13 +26,26 @@ class ErrorHandler
         // TODO: Verify that the file is readable.
         // TODO: Read and return the file contents as a string.
         // TODO: Throw a clear exception when the file is missing or unreadable.
+        if (!file_exists($filePath)) {
+            throw new RuntimeException("The file does not exist: " . $filePath);
+        }
+
+        if (!is_readable($filePath)) {
+            throw new RuntimeException("The file is not readable: " . $filePath);
+        }
+
+        $contents = @file_get_contents($filePath);
+        if ($contents === false) {
+            throw new RuntimeException("Failed to read the file contents: " . $filePath);
+        }
+
+        return $contents;
         throw new BadMethodCallException('Not implemented');
     }
 
     /**
      * Write text content to a file while reporting unwritable destinations safely.
-     *
-     * The implementation should create or overwrite the target file and return the number
+RuntimeExceptione implementation should create or overwrite the target file and return the number
      * of bytes written. If the destination path cannot be written, the method should throw
      * an appropriate exception with a clear message.
      *
@@ -46,6 +60,13 @@ class ErrorHandler
         // TODO: Return the exact number of bytes written when successful.
         // TODO: Detect unwritable paths or failed writes.
         // TODO: Throw a clear exception when the write cannot be completed.
+        $bytesWritten = @file_put_contents($filePath, $content);
+
+        if ($bytesWritten === false) {
+            throw new RuntimeException("The path is unwritable or writing failed: " . $filePath);
+        }
+
+        return $bytesWritten;
         throw new BadMethodCallException('Not implemented');
     }
 
@@ -66,6 +87,12 @@ class ErrorHandler
         // TODO: Check whether the divisor is zero before performing division.
         // TODO: Throw a clear exception when division by zero is attempted.
         // TODO: Perform the division and return the result as a float.
+        if ($divisor == 0) {
+            throw new RuntimeException("Division by zero is completely invalid.");
+        }
+
+        return (float) ($dividend / $divisor);
+
         throw new BadMethodCallException('Not implemented');
     }
 }

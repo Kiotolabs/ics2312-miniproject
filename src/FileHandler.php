@@ -28,7 +28,28 @@ class FileHandler
         // TODO: Write the record values in the same column order as the header.
         // TODO: Close the file handle before returning.
         // TODO: Implement graceful error handling for invalid paths or write failures.
-        throw new BadMethodCallException('Not implemented');
+        // 1. Validate that the dataset is not empty
+        if (empty($record)) {
+            return false;
+        }
+
+        try {
+            $file = @fopen($filePath, "w");
+
+            if ($file === false) {
+                throw new \Exception("Failed to open file path: " . $filePath);
+            }
+
+            $headers = array_keys($record);
+            fputcsv($file, $headers);
+            fputcsv($file, $record);
+
+            fclose($file);
+
+            return true;
+        } catch (\Exception $e) {
+            return false;
+        }
     }
 
     /**
@@ -50,7 +71,33 @@ class FileHandler
         // TODO: Read the remaining rows and combine each row with the headers.
         // TODO: Return an empty array when the file is missing or contains no data.
         // TODO: Close the file handle in all normal execution paths.
-        throw new BadMethodCallException('Not implemented');
+        if (!file_exists($filePath) || !is_readable($filePath)) {
+            return [];
+        }
+
+        $file = @fopen($filePath, "r");
+        if ($file === false) {
+            return [];
+        }
+
+        $headers = fgetcsv($file);
+        if ($headers === false || $headers === null) {
+            fclose($file);
+            return [];
+        }
+
+        $records = [];
+        while (($row = fgetcsv($file)) !== false) {
+            if ($row !== [null]) { // Skip empty lines safely
+                // Handle cases where the row length might not match headers length
+                if (count($headers) === count($row)) {
+                    $records[] = array_combine($headers, $row);
+                }
+            }
+        }
+
+        fclose($file);
+        return $records;
     }
 
     /**
@@ -72,6 +119,30 @@ class FileHandler
         // TODO: Write headers first if the file is new or empty.
         // TODO: Append the record values in the same order as the header.
         // TODO: Close the handle and report success or failure clearly.
-        throw new BadMethodCallException('Not implemented');
+        if (empty($record)) {
+            return false;
+        }
+
+        $fileExists = file_exists($filePath);
+        $fileEmpty = $fileExists ? (filesize($filePath) === 0) : true;
+
+        try {
+            $file = @fopen($filePath, "a");
+            if ($file === false) {
+                throw new \Exception("Failed to open file path for appending: " . $filePath);
+            }
+
+            if ($fileEmpty) {
+                $headers = array_keys($record);
+                fputcsv($file, $headers);
+            }
+
+            fputcsv($file, $record);
+            fclose($file);
+
+            return true;
+        } catch (\Exception $e) {
+            return false;
+        }
     }
 }
