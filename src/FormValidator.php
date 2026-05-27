@@ -25,6 +25,18 @@ class FormValidator
         // TODO: Reject names shorter than 2 characters.
         // TODO: Reject names that contain digits or unsupported symbols.
         // TODO: Return null when the name satisfies all rules.
+        $trimmedName = trim($name);
+
+        if (mb_strlen($trimmedName) < 2) {
+            return 'Name must be at least 2 characters long.';
+        }
+
+        // Allows alphabetic characters (including international ones via /u), spaces, apostrophes, and hyphens
+        if (!preg_match('/^[A-Za-z\p{L}\s\'-]+$/u', $trimmedName)) {
+            return 'Name can only contain letters, spaces, apostrophes, or hyphens.';
+        }
+
+        return null;
         throw new BadMethodCallException('Not implemented');
     }
 
@@ -44,6 +56,13 @@ class FormValidator
         // TODO: Use a dependable validation approach such as filter_var().
         // TODO: Return an error message when the address is malformed.
         // TODO: Return null for valid email addresses.
+        $trimmedEmail = trim($email);
+
+        if (filter_var($trimmedEmail, FILTER_VALIDATE_EMAIL) === false) {
+            return 'The email address format is invalid.';
+        }
+
+        return null;
         throw new BadMethodCallException('Not implemented');
     }
 
@@ -62,6 +81,15 @@ class FormValidator
         // TODO: Check whether the age is below the minimum allowed value of 18.
         // TODO: Check whether the age is above the maximum allowed value of 100.
         // TODO: Return null if the age falls within the inclusive valid range.
+        if ($age < 18) {
+            return 'Age must be at least 18.';
+        }
+
+        if ($age > 100) {
+            return 'Age cannot be greater than 100.';
+        }
+
+        return null;
         throw new BadMethodCallException('Not implemented');
     }
 
@@ -83,6 +111,28 @@ class FormValidator
         // TODO: Call validateName(), validateEmail(), and validateAge().
         // TODO: Add only the failing fields to the returned errors array.
         // TODO: Return an empty array when all validations pass.
+        $errors = [];
+
+        $name = isset($input['name']) ? (string) $input['name'] : '';
+        $email = isset($input['email']) ? (string) $input['email'] : '';
+        $age = isset($input['age']) ? (int) $input['age'] : 0;
+
+        $nameError = $this->validateName($name);
+        if ($nameError !== null) {
+            $errors['name'] = $nameError;
+        }
+
+        $emailError = $this->validateEmail($email);
+        if ($emailError !== null) {
+            $errors['email'] = $emailError;
+        }
+
+        $ageError = $this->validateAge($age);
+        if ($ageError !== null) {
+            $errors['age'] = $ageError;
+        }
+
+        return $errors;
         throw new BadMethodCallException('Not implemented');
     }
 }
