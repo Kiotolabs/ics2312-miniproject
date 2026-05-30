@@ -4,74 +4,128 @@ declare(strict_types=1);
 
 namespace App;
 
-use BadMethodCallException;
+/**
+ * ICS 2371 — Mini-Project: Phase 1 — File Handling
+ *
+ * @author     Backyard Scientist
+ * @student    ENE212-0071/2023
+ * @phase      Phase 1 of 4
+ * @unit       ICS 2312
+ */
 
 class FileHandler
 {
     /**
-     * Write a complete CSV file using the supplied associative record as the first row.
+     * Create or overwrite a CSV file with a header row and exactly one data row.
      *
-     * The implementation should create or overwrite the target file, write a header row
-     * based on the keys of the provided associative array, and then write the record values
-     * in the same order as the header. Students should validate that the record is not empty
-     * and handle file-open or file-write failures safely.
+     * The header is derived from the keys of $record.
+     * The file is opened in 'w' mode, so any existing content is replaced.
      *
-     * @param string $filePath Absolute or relative path to the CSV file to create.
-     * @param array<string, scalar|null> $record Associative student record to write.
-     *
-     * @return bool True when the write succeeds, otherwise false or an exception depending on the chosen design.
+     * @param string $filePath Absolute or relative path to the CSV file.
+     * @param array  $record   Associative array representing one student record.
+     *                         Keys become the header row; values become the data row.
+     * @return bool            true on success, false on failure.
      */
     public function writeRecord(string $filePath, array $record): bool
     {
-        // TODO: Open the file in write mode ('w') so an existing file is replaced.
-        // TODO: Write the CSV header using the record keys.
-        // TODO: Write the record values in the same column order as the header.
-        // TODO: Close the file handle before returning.
-        // TODO: Implement graceful error handling for invalid paths or write failures.
-        throw new BadMethodCallException('Not implemented');
+        $handle = fopen($filePath, 'w');
+        if ($handle === false) {
+            return false;
+        }
+
+        // Write header row (keys)
+        if (fputcsv($handle, array_keys($record), ',') === false) {
+            fclose($handle);
+            return false;
+        }
+
+        // Write the single data row (values)
+        if (fputcsv($handle, array_values($record), ',') === false) {
+            fclose($handle);
+            return false;
+        }
+
+        fclose($handle);
+        return true;
     }
 
     /**
-     * Read every row from a CSV file and return an array of associative arrays.
+     * Read all rows from a CSV file and return them as associative arrays.
      *
-     * The implementation should open the file, read the first row as column headers,
-     * then map every subsequent row into an associative array using those headers.
-     * If the file does not exist, the method should handle the case gracefully in the
-     * way defined by the project requirements and tests.
+     * The first row is treated as the header definition.
+     * Each subsequent row is combined with the header to produce an associative array.
+     * Returns an empty array if the file does not exist, is empty, or has only headers.
      *
-     * @param string $filePath Absolute or relative path to the CSV file to read.
-     *
-     * @return array<int, array<string, string>> All records as associative arrays.
+     * @param string $filePath Path to the CSV file.
+     * @return array           Numerically indexed array of associative arrays.
      */
     public function readAllRecords(string $filePath): array
     {
-        // TODO: Check whether the target file exists before attempting to open it.
-        // TODO: Read the first row as CSV headers with fgetcsv().
-        // TODO: Read the remaining rows and combine each row with the headers.
-        // TODO: Return an empty array when the file is missing or contains no data.
-        // TODO: Close the file handle in all normal execution paths.
-        throw new BadMethodCallException('Not implemented');
+        if (!file_exists($filePath)) {
+            return [];
+        }
+
+        $handle = fopen($filePath, 'r');
+        if ($handle === false) {
+            return [];
+        }
+
+        // Read the header row
+        $headers = fgetcsv($handle, 0, ',');
+        if ($headers === false || $headers === null) {
+            fclose($handle);
+            return [];
+        }
+
+        $records = [];
+        while (($row = fgetcsv($handle, 0, ',')) !== false) {
+            // Skip blank lines (fgetcsv returns [null] for empty lines)
+            if ($row === [null]) {
+                continue;
+            }
+            // Combine header keys with row values
+            $records[] = array_combine($headers, $row);
+        }
+
+        fclose($handle);
+        return $records;
     }
 
     /**
-     * Append one associative record to an existing CSV file, creating headers if needed.
+     * Append a single record to an existing CSV file.
      *
-     * The implementation should append a new row without destroying existing data.
-     * If the file is empty or missing, it should create the file and write the header
-     * row before appending the data row. The header order must match the array key order.
+     * If the file does not exist or is empty, write the header row first,
+     * then the data row. If the file already exists and has content, append
+     * only the data row (headers already present).
      *
-     * @param string $filePath Absolute or relative path to the CSV file to append to.
-     * @param array<string, scalar|null> $record Associative student record to append.
-     *
-     * @return bool True when the append succeeds, otherwise false or an exception depending on the chosen design.
+     * @param string $filePath Path to the CSV file.
+     * @param array  $record   Associative array representing one student record.
+     * @return bool            true on success, false on failure.
      */
     public function appendRecord(string $filePath, array $record): bool
     {
-        // TODO: Detect whether the file exists and whether it is empty.
-        // TODO: Open the file in append mode ('a') so new records are added at the end.
-        // TODO: Write headers first if the file is new or empty.
-        // TODO: Append the record values in the same order as the header.
-        // TODO: Close the handle and report success or failure clearly.
-        throw new BadMethodCallException('Not implemented');
+        $isNewFile = !file_exists($filePath) || filesize($filePath) === 0;
+
+        $handle = fopen($filePath, 'a');
+        if ($handle === false) {
+            return false;
+        }
+
+        // Write header only when creating a new/empty file
+        if ($isNewFile) {
+            if (fputcsv($handle, array_keys($record), ',') === false) {
+                fclose($handle);
+                return false;
+            }
+        }
+
+        // Write the data row
+        if (fputcsv($handle, array_values($record), ',') === false) {
+            fclose($handle);
+            return false;
+        }
+
+        fclose($handle);
+        return true;
     }
 }
