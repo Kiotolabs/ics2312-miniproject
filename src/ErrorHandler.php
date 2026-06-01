@@ -2,18 +2,19 @@
 
 declare(strict_types=1);
 
+/**
+ * Author: Declan Munene
+ * Reg No: ENE212-0061/2023
+ */
+
 namespace App;
 
-use BadMethodCallException;
+use RuntimeException;
 
 class ErrorHandler
 {
     /**
      * Read and return the contents of a file while handling missing or unreadable files safely.
-     *
-     * The implementation should check whether the file exists and is readable, then return
-     * its contents as a string. If the file is missing or cannot be read, the method should
-     * throw an appropriate exception with a clear message.
      *
      * @param string $filePath Absolute or relative path to the file to read.
      *
@@ -21,19 +22,31 @@ class ErrorHandler
      */
     public function safeReadFile(string $filePath): string
     {
-        // TODO: Verify that the file exists before attempting to read it.
-        // TODO: Verify that the file is readable.
-        // TODO: Read and return the file contents as a string.
-        // TODO: Throw a clear exception when the file is missing or unreadable.
-        throw new BadMethodCallException('Not implemented');
+        if (!file_exists($filePath)) {
+            throw new RuntimeException(
+                sprintf('File does not exist: %s', $filePath)
+            );
+        }
+
+        if (!is_readable($filePath)) {
+            throw new RuntimeException(
+                sprintf('File is not readable: %s', $filePath)
+            );
+        }
+
+        $contents = file_get_contents($filePath);
+
+        if ($contents === false) {
+            throw new RuntimeException(
+                sprintf('Failed to read file: %s', $filePath)
+            );
+        }
+
+        return $contents;
     }
 
     /**
      * Write text content to a file while reporting unwritable destinations safely.
-     *
-     * The implementation should create or overwrite the target file and return the number
-     * of bytes written. If the destination path cannot be written, the method should throw
-     * an appropriate exception with a clear message.
      *
      * @param string $filePath Absolute or relative path to the file to write.
      * @param string $content Content to be written to the file.
@@ -42,19 +55,19 @@ class ErrorHandler
      */
     public function safeWriteFile(string $filePath, string $content): int
     {
-        // TODO: Attempt to write the full string content to the target path.
-        // TODO: Return the exact number of bytes written when successful.
-        // TODO: Detect unwritable paths or failed writes.
-        // TODO: Throw a clear exception when the write cannot be completed.
-        throw new BadMethodCallException('Not implemented');
+        $bytesWritten = file_put_contents($filePath, $content);
+
+        if ($bytesWritten === false) {
+            throw new RuntimeException(
+                sprintf('Unable to write to file: %s', $filePath)
+            );
+        }
+
+        return $bytesWritten;
     }
 
     /**
      * Divide two numbers safely and reject division by zero.
-     *
-     * The implementation should return the division result as a float. If the divisor is
-     * zero, the method should throw an appropriate exception rather than allowing unsafe
-     * behavior to continue.
      *
      * @param int|float $dividend Number being divided.
      * @param int|float $divisor Number to divide by.
@@ -63,9 +76,12 @@ class ErrorHandler
      */
     public function safeDivide(int|float $dividend, int|float $divisor): float
     {
-        // TODO: Check whether the divisor is zero before performing division.
-        // TODO: Throw a clear exception when division by zero is attempted.
-        // TODO: Perform the division and return the result as a float.
-        throw new BadMethodCallException('Not implemented');
+        if ($divisor == 0.0) {
+            throw new RuntimeException(
+                'Division by zero is not allowed.'
+            );
+        }
+
+        return (float) ($dividend / $divisor);
     }
 }
