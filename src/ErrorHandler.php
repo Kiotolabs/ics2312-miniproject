@@ -21,11 +21,20 @@ class ErrorHandler
      */
     public function safeReadFile(string $filePath): string
     {
-        // TODO: Verify that the file exists before attempting to read it.
-        // TODO: Verify that the file is readable.
-        // TODO: Read and return the file contents as a string.
-        // TODO: Throw a clear exception when the file is missing or unreadable.
-        throw new BadMethodCallException('Not implemented');
+        if (!file_exists($filePath)) {
+            throw new \RuntimeException("File not found: {$filePath}");
+        }
+
+        if (!is_readable($filePath)) {
+            throw new \RuntimeException("File is not readable: {$filePath}");
+        }
+
+        $contents = @file_get_contents($filePath);
+        if ($contents === false) {
+            throw new \RuntimeException("Unable to read file: {$filePath}");
+        }
+
+        return $contents;
     }
 
     /**
@@ -42,11 +51,12 @@ class ErrorHandler
      */
     public function safeWriteFile(string $filePath, string $content): int
     {
-        // TODO: Attempt to write the full string content to the target path.
-        // TODO: Return the exact number of bytes written when successful.
-        // TODO: Detect unwritable paths or failed writes.
-        // TODO: Throw a clear exception when the write cannot be completed.
-        throw new BadMethodCallException('Not implemented');
+        $bytes = @file_put_contents($filePath, $content);
+        if ($bytes === false) {
+            throw new \RuntimeException("Unable to write to file: {$filePath}");
+        }
+
+        return $bytes;
     }
 
     /**
@@ -63,9 +73,10 @@ class ErrorHandler
      */
     public function safeDivide(int|float $dividend, int|float $divisor): float
     {
-        // TODO: Check whether the divisor is zero before performing division.
-        // TODO: Throw a clear exception when division by zero is attempted.
-        // TODO: Perform the division and return the result as a float.
-        throw new BadMethodCallException('Not implemented');
+        if ($divisor == 0) {
+            throw new \RuntimeException('Division by zero is not allowed.');
+        }
+
+        return (float) ($dividend / $divisor);
     }
 }

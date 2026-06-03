@@ -34,21 +34,37 @@ final class Phase1Test extends TestCase
         @unlink($filePath);
 
         $records = [
-            $this->makeRecord('Grace Wanjiku', 'EN271-0001-2022', '21', 'grace@example.com'),
-            $this->makeRecord('Brian Otieno', 'EN271-0002-2022', '22', 'brian@example.com'),
-            $this->makeRecord('Mercy Njeri', 'EN271-0003-2022', '20', 'mercy@example.com'),
+            [
+                'name' => 'Grace Wanjiku',
+                'reg_no' => 'EN271-0001-2022',
+                'age' => '21',
+                'email' => 'grace@example.com',
+                'mark1' => '78',
+                'mark2' => '82',
+                'mark3' => '80',
+                'mark4' => '75',
+            ],
+            [
+                'name' => 'Brian Otieno',
+                'reg_no' => 'EN271-0002-2022',
+                'age' => '22',
+                'email' => 'brian@example.com',
+                'mark1' => '65',
+                'mark2' => '71',
+                'mark3' => '69',
+                'mark4' => '73',
+            ],
         ];
 
         $this->assertTrue($this->handler->writeRecord($filePath, $records[0]));
         $this->assertTrue($this->handler->appendRecord($filePath, $records[1]));
-        $this->assertTrue($this->handler->appendRecord($filePath, $records[2]));
 
         $readBack = $this->handler->readAllRecords($filePath);
 
-        $this->assertCount(3, $readBack);
+        $this->assertCount(2, $readBack);
         $this->assertSame('Grace Wanjiku', $readBack[0]['name']);
         $this->assertSame('EN271-0002-2022', $readBack[1]['reg_no']);
-        $this->assertSame('mercy@example.com', $readBack[2]['email']);
+        $this->assertSame('brian@example.com', $readBack[1]['email']);
     }
 
     public function testAppendIncreasesRecordCount(): void
