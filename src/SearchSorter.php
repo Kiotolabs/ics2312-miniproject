@@ -22,11 +22,17 @@ class SearchSorter
      */
     public function linearSearch(array $items, int|string $target): int
     {
-        // TODO: Loop through the array from index 0 to the last element.
-        // TODO: Compare each value to the target using a consistent equality rule.
-        // TODO: Return the matching index immediately when found.
-        // TODO: Return -1 after the loop if the target is not present.
-        throw new BadMethodCallException('Not implemented');
+        // Loop through the array from index 0 to the last element.
+        foreach ($items as $index => $value) {
+            // Compare each value to the target using a consistent equality rule.
+            if ($value == $target) {
+                // Return the matching index immediately when found.
+                return $index;
+            }
+        }
+
+        // Return -1 after the loop if the target is not present.
+        return -1;
     }
 
     /**
@@ -43,11 +49,30 @@ class SearchSorter
      */
     public function binarySearch(array $items, int|string $target): int
     {
-        // TODO: Track low and high bounds for the current search range.
-        // TODO: Compute the middle index and compare the middle value to the target.
-        // TODO: Narrow the search to the left or right half as appropriate.
-        // TODO: Return the index when the target is found, otherwise return -1.
-        throw new BadMethodCallException('Not implemented');
+        // Track low and high bounds for the current search range.
+        $low = 0;
+        $high = count($items) - 1;
+
+        while ($low <= $high) {
+            // Compute the middle index safely.
+            $mid = $low + (int)(($high - $low) / 2);
+            
+            // Compare the middle value to the target.
+            if ($items[$mid] == $target) {
+                // Return the index when the target is found.
+                return $mid;
+            }
+            
+            // Narrow the search to the left or right half as appropriate.
+            if ($items[$mid] < $target) {
+                $low = $mid + 1;
+            } else {
+                $high = $mid - 1;
+            }
+        }
+
+        // Return -1 if not found.
+        return -1;
     }
 
     /**
@@ -63,11 +88,30 @@ class SearchSorter
      */
     public function bubbleSort(array $items): array
     {
-        // TODO: Compare adjacent items and swap them when they are out of order.
-        // TODO: Repeat passes until the array is fully sorted.
-        // TODO: Count each comparison iteration performed by the algorithm.
-        // TODO: Return both the sorted array and the iteration count.
-        throw new BadMethodCallException('Not implemented');
+        $sorted = $items;
+        $n = count($sorted);
+        $iterations = 0;
+
+        // Repeat passes until the array is fully sorted.
+        for ($i = 0; $i < $n - 1; $i++) {
+            for ($j = 0; $j < $n - $i - 1; $j++) {
+                // Count each comparison iteration performed by the algorithm.
+                $iterations++;
+                
+                // Compare adjacent items and swap them when they are out of order.
+                if ($sorted[$j] > $sorted[$j + 1]) {
+                    $tmp = $sorted[$j];
+                    $sorted[$j] = $sorted[$j + 1];
+                    $sorted[$j + 1] = $tmp;
+                }
+            }
+        }
+
+        // Return both the sorted array and the iteration count.
+        return [
+            'sorted' => $sorted,
+            'iterations' => $iterations
+        ];
     }
 
     /**
@@ -83,11 +127,37 @@ class SearchSorter
      */
     public function selectionSort(array $items): array
     {
-        // TODO: For each position, search the unsorted portion for the minimum value.
-        // TODO: Swap the minimum value into the current position when needed.
-        // TODO: Count each comparison iteration.
-        // TODO: Return the sorted array and total iteration count.
-        throw new BadMethodCallException('Not implemented');
+        $sorted = $items;
+        $n = count($sorted);
+        $iterations = 0;
+
+        for ($i = 0; $i < $n - 1; $i++) {
+            // For each position, treat the current index as the minimum.
+            $minIdx = $i;
+            
+            // Search the unsorted portion for the minimum value.
+            for ($j = $i + 1; $j < $n; $j++) {
+                // Count each comparison iteration.
+                $iterations++;
+                
+                if ($sorted[$j] < $sorted[$minIdx]) {
+                    $minIdx = $j;
+                }
+            }
+            
+            // Swap the minimum value into the current position when needed.
+            if ($minIdx !== $i) {
+                $tmp = $sorted[$i];
+                $sorted[$i] = $sorted[$minIdx];
+                $sorted[$minIdx] = $tmp;
+            }
+        }
+
+        // Return the sorted array and total iteration count.
+        return [
+            'sorted' => $sorted,
+            'iterations' => $iterations
+        ];
     }
 
     /**
@@ -103,10 +173,36 @@ class SearchSorter
      */
     public function insertionSort(array $items): array
     {
-        // TODO: Start from the second element and treat earlier elements as the sorted portion.
-        // TODO: Shift larger values to the right until the correct insertion point is found.
-        // TODO: Count each comparison iteration made while searching for the insertion point.
-        // TODO: Return the sorted array and total iteration count.
-        throw new BadMethodCallException('Not implemented');
+        $sorted = $items;
+        $n = count($sorted);
+        $iterations = 0;
+
+        // Start from the second element (index 1) and treat earlier elements as sorted.
+        for ($i = 1; $i < $n; $i++) {
+            $key = $sorted[$i];
+            $j = $i - 1;
+
+            // Shift larger values to the right until the correct insertion point is found.
+            while ($j >= 0) {
+                // Count each comparison iteration made while searching for the insertion point.
+                $iterations++;
+                
+                if ($sorted[$j] > $key) {
+                    $sorted[$j + 1] = $sorted[$j];
+                    $j--;
+                } else {
+                    // Comparison evaluated to false, break the inner loop.
+                    break;
+                }
+            }
+            // Put the element into its correct place.
+            $sorted[$j + 1] = $key;
+        }
+
+        // Return the sorted array and total iteration count.
+        return [
+            'sorted' => $sorted,
+            'iterations' => $iterations
+        ];
     }
 }
