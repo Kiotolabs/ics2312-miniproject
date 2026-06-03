@@ -4,74 +4,110 @@ declare(strict_types=1);
 
 namespace App;
 
-use BadMethodCallException;
+use InvalidArgumentException;
+use RuntimeException;
 
 class FileHandler
 {
-    /**
-     * Write a complete CSV file using the supplied associative record as the first row.
-     *
-     * The implementation should create or overwrite the target file, write a header row
-     * based on the keys of the provided associative array, and then write the record values
-     * in the same order as the header. Students should validate that the record is not empty
-     * and handle file-open or file-write failures safely.
-     *
-     * @param string $filePath Absolute or relative path to the CSV file to create.
-     * @param array<string, scalar|null> $record Associative student record to write.
-     *
-     * @return bool True when the write succeeds, otherwise false or an exception depending on the chosen design.
-     */
+    public function makeRecord(string $name, string $regNo, string $age, string $email): array
+    {
+        return [
+            'name'   => $name,
+            'reg_no' => $regNo,
+            'age'    => $age,
+            'email'  => $email,
+        ];
+    }
+
     public function writeRecord(string $filePath, array $record): bool
     {
-        // TODO: Open the file in write mode ('w') so an existing file is replaced.
-        // TODO: Write the CSV header using the record keys.
-        // TODO: Write the record values in the same column order as the header.
-        // TODO: Close the file handle before returning.
-        // TODO: Implement graceful error handling for invalid paths or write failures.
-        throw new BadMethodCallException('Not implemented');
+        if (empty($record)) {
+            throw new InvalidArgumentException('Record cannot be empty');
+        }
+
+        $handle = fopen($filePath, 'w');
+
+        if ($handle === false) {
+            throw new RuntimeException("Failed to open file for writing: {$filePath}");
+        }
+
+        try {
+            $headerResult = fputcsv($handle, array_keys($record));
+            $valuesResult = fputcsv($handle, array_values($record));
+
+            if ($headerResult === false || $valuesResult === false) {
+                throw new RuntimeException("Failed to write CSV data to: {$filePath}");
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        return true;
     }
 
-    /**
-     * Read every row from a CSV file and return an array of associative arrays.
-     *
-     * The implementation should open the file, read the first row as column headers,
-     * then map every subsequent row into an associative array using those headers.
-     * If the file does not exist, the method should handle the case gracefully in the
-     * way defined by the project requirements and tests.
-     *
-     * @param string $filePath Absolute or relative path to the CSV file to read.
-     *
-     * @return array<int, array<string, string>> All records as associative arrays.
-     */
     public function readAllRecords(string $filePath): array
     {
-        // TODO: Check whether the target file exists before attempting to open it.
-        // TODO: Read the first row as CSV headers with fgetcsv().
-        // TODO: Read the remaining rows and combine each row with the headers.
-        // TODO: Return an empty array when the file is missing or contains no data.
-        // TODO: Close the file handle in all normal execution paths.
-        throw new BadMethodCallException('Not implemented');
+        if (!file_exists($filePath)) {
+            return [];
+        }
+
+        $handle = fopen($filePath, 'r');
+
+        if ($handle === false) {
+            throw new RuntimeException("Failed to open file for reading: {$filePath}");
+        }
+
+        $records = [];
+
+        try {
+            $headers = fgetcsv($handle);
+
+            if ($headers === false || $headers === null) {
+                return [];
+            }
+
+            while (($row = fgetcsv($handle)) !== false) {
+                $records[] = array_combine($headers, $row);
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        return $records;
     }
 
-    /**
-     * Append one associative record to an existing CSV file, creating headers if needed.
-     *
-     * The implementation should append a new row without destroying existing data.
-     * If the file is empty or missing, it should create the file and write the header
-     * row before appending the data row. The header order must match the array key order.
-     *
-     * @param string $filePath Absolute or relative path to the CSV file to append to.
-     * @param array<string, scalar|null> $record Associative student record to append.
-     *
-     * @return bool True when the append succeeds, otherwise false or an exception depending on the chosen design.
-     */
     public function appendRecord(string $filePath, array $record): bool
     {
-        // TODO: Detect whether the file exists and whether it is empty.
-        // TODO: Open the file in append mode ('a') so new records are added at the end.
-        // TODO: Write headers first if the file is new or empty.
-        // TODO: Append the record values in the same order as the header.
-        // TODO: Close the handle and report success or failure clearly.
-        throw new BadMethodCallException('Not implemented');
+        if (empty($record)) {
+            throw new InvalidArgumentException('Record cannot be empty');
+        }
+
+        $needsHeader = !file_exists($filePath) || filesize($filePath) === 0;
+
+        $handle = fopen($filePath, 'a');
+
+        if ($handle === false) {
+            throw new RuntimeException("Failed to open file for appending: {$filePath}");
+        }
+
+        try {
+            if ($needsHeader) {
+                $headerResult = fputcsv($handle, array_keys($record));
+
+                if ($headerResult === false) {
+                    throw new RuntimeException("Failed to write CSV headers to: {$filePath}");
+                }
+            }
+
+            $valuesResult = fputcsv($handle, array_values($record));
+
+            if ($valuesResult === false) {
+                throw new RuntimeException("Failed to append CSV record to: {$filePath}");
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        return true;
     }
 }
