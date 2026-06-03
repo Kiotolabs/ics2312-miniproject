@@ -17,16 +17,18 @@ require_once dirname(__DIR__) . '/vendor/autoload.php';
 use App\FormValidator;
 
 $validator = new FormValidator();
-$data = $_POST;
+$data = [
+    'name' => $_POST['name'] ?? '',
+    'email' => $_POST['email'] ?? '',
+    'age' => $_POST['age'] ?? '',
+];
 $errors = [];
 $submitted = $_SERVER['REQUEST_METHOD'] === 'POST';
+$success = false;
 
 if ($submitted) {
-    // TODO: Replace this placeholder handling with a full validation workflow.
-    // TODO: Call $validator->validateAll($data) and branch on the returned errors.
-    // TODO: Re-render user input safely when validation fails.
-    // TODO: Display a clean confirmation page when validation succeeds.
-    $errors = [];
+    $errors = $validator->validateAll($data);
+    $success = empty($errors);
 }
 ?>
 <!DOCTYPE html>
@@ -41,9 +43,48 @@ if ($submitted) {
 
     <?php if (!$submitted): ?>
         <p>No form data has been submitted yet. Go back to <a href="register.php">register.php</a>.</p>
+    <?php elseif ($success): ?>
+        <h2>Registration Successful</h2>
+        <p>Your submission has been accepted. Here is the confirmed student information:</p>
+
+        <ul>
+            <li><strong>Name:</strong> <?php echo htmlspecialchars($data['name'], ENT_QUOTES, 'UTF-8'); ?></li>
+            <li><strong>Email:</strong> <?php echo htmlspecialchars($data['email'], ENT_QUOTES, 'UTF-8'); ?></li>
+            <li><strong>Age:</strong> <?php echo htmlspecialchars($data['age'], ENT_QUOTES, 'UTF-8'); ?></li>
+        </ul>
+
+        <p><a href="register.php">Register another student</a></p>
     <?php else: ?>
-        <p>This page is a stub. Students should implement validation and confirmation logic here.</p>
-        <pre><?php echo htmlspecialchars(print_r($data, true), ENT_QUOTES, 'UTF-8'); ?></pre>
+        <h2>There were validation errors</h2>
+        <p>Please fix the highlighted fields and resubmit the form.</p>
+
+        <form action="process.php" method="post">
+            <div>
+                <label for="name">Name</label>
+                <input type="text" id="name" name="name" value="<?php echo htmlspecialchars($data['name'], ENT_QUOTES, 'UTF-8'); ?>">
+                <?php if (isset($errors['name'])): ?>
+                    <p><?php echo htmlspecialchars($errors['name'], ENT_QUOTES, 'UTF-8'); ?></p>
+                <?php endif; ?>
+            </div>
+
+            <div>
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" value="<?php echo htmlspecialchars($data['email'], ENT_QUOTES, 'UTF-8'); ?>">
+                <?php if (isset($errors['email'])): ?>
+                    <p><?php echo htmlspecialchars($errors['email'], ENT_QUOTES, 'UTF-8'); ?></p>
+                <?php endif; ?>
+            </div>
+
+            <div>
+                <label for="age">Age</label>
+                <input type="number" id="age" name="age" value="<?php echo htmlspecialchars($data['age'], ENT_QUOTES, 'UTF-8'); ?>">
+                <?php if (isset($errors['age'])): ?>
+                    <p><?php echo htmlspecialchars($errors['age'], ENT_QUOTES, 'UTF-8'); ?></p>
+                <?php endif; ?>
+            </div>
+
+            <button type="submit">Submit</button>
+        </form>
     <?php endif; ?>
 </body>
 </html>

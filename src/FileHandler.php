@@ -23,12 +23,22 @@ class FileHandler
      */
     public function writeRecord(string $filePath, array $record): bool
     {
-        // TODO: Open the file in write mode ('w') so an existing file is replaced.
-        // TODO: Write the CSV header using the record keys.
-        // TODO: Write the record values in the same column order as the header.
-        // TODO: Close the file handle before returning.
-        // TODO: Implement graceful error handling for invalid paths or write failures.
-        throw new BadMethodCallException('Not implemented');
+        if (empty($record)) {
+            return false;
+        }
+
+        $handle = @fopen($filePath, 'w');
+        if ($handle === false) {
+            return false;
+        }
+
+        $headers = array_keys($record);
+        $values = array_values($record);
+
+        $success = fputcsv($handle, $headers) !== false && fputcsv($handle, $values) !== false;
+        fclose($handle);
+
+        return $success;
     }
 
     /**
@@ -45,12 +55,40 @@ class FileHandler
      */
     public function readAllRecords(string $filePath): array
     {
-        // TODO: Check whether the target file exists before attempting to open it.
-        // TODO: Read the first row as CSV headers with fgetcsv().
-        // TODO: Read the remaining rows and combine each row with the headers.
-        // TODO: Return an empty array when the file is missing or contains no data.
-        // TODO: Close the file handle in all normal execution paths.
-        throw new BadMethodCallException('Not implemented');
+        if (!file_exists($filePath)) {
+            return [];
+        }
+
+        $handle = @fopen($filePath, 'r');
+        if ($handle === false) {
+            return [];
+        }
+
+        $headers = fgetcsv($handle);
+        if ($headers === false || $headers === null || count($headers) === 0) {
+            fclose($handle);
+            return [];
+        }
+
+        $records = [];
+        while (($row = fgetcsv($handle)) !== false) {
+            if ($row === null || $row === [null] || $row === []) {
+                continue;
+            }
+
+            if (count($row) < count($headers)) {
+                $row = array_pad($row, count($headers), '');
+            }
+
+            if (count($row) > count($headers)) {
+                $row = array_slice($row, 0, count($headers));
+            }
+
+            $records[] = array_combine($headers, $row);
+        }
+
+        fclose($handle);
+        return $records;
     }
 
     /**
@@ -67,11 +105,47 @@ class FileHandler
      */
     public function appendRecord(string $filePath, array $record): bool
     {
-        // TODO: Detect whether the file exists and whether it is empty.
-        // TODO: Open the file in append mode ('a') so new records are added at the end.
-        // TODO: Write headers first if the file is new or empty.
-        // TODO: Append the record values in the same order as the header.
-        // TODO: Close the handle and report success or failure clearly.
-        throw new BadMethodCallException('Not implemented');
+        if (empty($record)) {
+            return false;
+        }
+
+        $headers = array_keys($record);
+        $needsHeader = !file_exists($filePath) || filesize($filePath) === 0;
+
+        if (!$needsHeader) {
+            $source = @fopen($filePath, 'r');
+            if ($source === false) {
+                return false;
+            }
+
+            $existingHeaders = fgetcsv($source);
+            fclose($source);
+
+            if ($existingHeaders !== false && $existingHeaders !== null && count($existingHeaders) > 0) {
+                $headers = $existingHeaders;
+            } else {
+                $needsHeader = true;
+            }
+        }
+
+        $handle = @fopen($filePath, 'a');
+        if ($handle === false) {
+            return false;
+        }
+
+        if ($needsHeader && fputcsv($handle, $headers) === false) {
+            fclose($handle);
+            return false;
+        }
+
+        $values = [];
+        foreach ($headers as $header) {
+            $values[] = array_key_exists($header, $record) ? $record[$header] : '';
+        }
+
+        $success = fputcsv($handle, $values) !== false;
+        fclose($handle);
+
+        return $success;
     }
 }
