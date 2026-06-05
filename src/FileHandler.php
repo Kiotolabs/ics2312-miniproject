@@ -23,12 +23,13 @@ class FileHandler
      */
     public function writeRecord(string $filePath, array $record): bool
     {
-        // TODO: Open the file in write mode ('w') so an existing file is replaced.
-        // TODO: Write the CSV header using the record keys.
-        // TODO: Write the record values in the same column order as the header.
-        // TODO: Close the file handle before returning.
-        // TODO: Implement graceful error handling for invalid paths or write failures.
-        throw new BadMethodCallException('Not implemented');
+      $file = @fopen($filePath, 'w');
+        if (!$file) return false;
+
+        fputcsv($file, array_keys($record));
+        fputcsv($file, array_values($record));
+        fclose($file);
+        return true;
     }
 
     /**
@@ -45,12 +46,26 @@ class FileHandler
      */
     public function readAllRecords(string $filePath): array
     {
-        // TODO: Check whether the target file exists before attempting to open it.
-        // TODO: Read the first row as CSV headers with fgetcsv().
-        // TODO: Read the remaining rows and combine each row with the headers.
-        // TODO: Return an empty array when the file is missing or contains no data.
-        // TODO: Close the file handle in all normal execution paths.
-        throw new BadMethodCallException('Not implemented');
+       if (!file_exists($filePath) || !is_readable($filePath)) return [];
+
+        $file = @fopen($filePath, 'r');
+        if (!$file) return [];
+
+        $headers = fgetcsv($file);
+        if (!$headers) {
+            fclose($file);
+            return [];
+        }
+        $headers = array_map('trim', $headers);
+
+        $records = [];
+        while (($row = fgetcsv($file)) !== false) {
+            if ($row !== [null] && !empty($row) && count($headers) === count($row)) {
+                $records[] = array_combine($headers, $row);
+            }
+        }
+        fclose($file);
+        return $records;
     }
 
     /**
@@ -67,11 +82,16 @@ class FileHandler
      */
     public function appendRecord(string $filePath, array $record): bool
     {
-        // TODO: Detect whether the file exists and whether it is empty.
-        // TODO: Open the file in append mode ('a') so new records are added at the end.
-        // TODO: Write headers first if the file is new or empty.
-        // TODO: Append the record values in the same order as the header.
-        // TODO: Close the handle and report success or failure clearly.
-        throw new BadMethodCallException('Not implemented');
+        $isNewFile = !file_exists($filePath) || filesize($filePath) === 0;
+        $file = @fopen($filePath, 'a');
+        if (!$file) return false;
+
+        if ($isNewFile) {
+            fputcsv($file, array_keys($record));
+        }
+
+        $result = fputcsv($file, array_values($record)) !== false;
+        fclose($file);
+        return $result;
     }
 }
